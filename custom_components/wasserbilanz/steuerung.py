@@ -127,6 +127,7 @@ class Wasserbilanz:
         )
         # Ausgangsstand des Tagesregens sofort übernehmen
         self._regen_aktualisieren(dt_util.utcnow())
+        self.hass.async_create_task(self._vorhersage_anzeigen())
 
     async def async_stop(self) -> None:
         """Zeitpläne entfernen; ein laufendes, selbst geöffnetes Ventil schließen."""
@@ -213,6 +214,10 @@ class Wasserbilanz:
         self.regen_erwartet = round(erwartet, 2)
         self._erwartet_zeit = dt_util.utcnow()
         return erwartet
+
+    async def _vorhersage_anzeigen(self) -> None:
+        await self._regen_erwartet_berechnen()
+        self.melden()
 
     def _regen_heute_angerechnet(self) -> float:
         return self.regen.angerechnet(self._wert(self.k[CONF_REGEN_HEUTE]))

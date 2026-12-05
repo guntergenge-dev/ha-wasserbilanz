@@ -343,3 +343,9 @@ async def test_regenstopp(hass: HomeAssistant) -> None:
     await s.bewaessern(60, 1.0, "Manuell")
     assert s.laeuft is True
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_vorhersage_gleich_beim_start(hass: HomeAssistant) -> None:
+    entry = await _einrichten(hass, {"intervall_min": 60})
+    assert entry.runtime_data.regen_erwartet == 0.0  # nicht erst nach dem ersten Intervall
+    assert await hass.config_entries.async_unload(entry.entry_id)
