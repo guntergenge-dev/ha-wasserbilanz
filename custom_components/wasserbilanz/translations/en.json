@@ -43,7 +43,8 @@
           "verdunstungsfaktor": "Evaporation factor",
           "bodenart": "Soil type",
           "boden_mm_pro_stunde": "Custom infiltration (l/m² per hour)",
-          "max_ueberschuss_mm": "Max. rain surplus",
+          "wurzeltiefe_cm": "Root depth",
+          "max_ueberschuss_mm": "Custom storage (max. rain reserve)",
           "tagesabschluss_zeit": "Daily close time",
           "abend_aktiv": "Evening watering",
           "abend_versatz_min": "Start before golden hour",
@@ -64,9 +65,10 @@
           "abend_versatz_min": "Negative = after golden hour begins.",
           "abend_schwelle_mm": "Waters if deficit − rain today − forecast is larger.",
           "abend_gutschrift_mm": "Deficit is reduced by this after a run.",
-          "max_ueberschuss_mm": "Rain beyond this is not stored as surplus.",
+          "max_ueberschuss_mm": "Only with soil type “Custom value”. Rain beyond this is not stored as reserve.",
           "max_laufzeit_min": "No run lasts longer.",
-          "bodenart": "How much rain per hour soaks in and is credited; the rest runs off. With “Custom value” the field below applies."
+          "bodenart": "How much rain per hour soaks in and how much of it the soil holds as reserve; the rest runs off. With “Custom value” the “Custom …” fields apply.",
+          "wurzeltiefe_cm": "Rooted soil layer: lawn 10–15 cm, beds 20–30 cm, shrubs 40–60 cm. Storage = field capacity × depth. Not with “Custom value”."
         }
       }
     }
@@ -111,16 +113,16 @@
   "selector": {
     "bodenart": {
       "options": {
-        "eigener_wert": "Custom value (field below)",
-        "sand": "Sand – 30 l/m² per hour",
-        "lehmiger_sand": "Loamy sand – 25 l/m² per hour",
-        "sandiger_lehm": "Sandy loam – 20 l/m² per hour",
-        "lehm": "Loam – 15 l/m² per hour",
-        "schluffiger_lehm": "Silt loam – 10 l/m² per hour",
-        "toniger_lehm": "Clay loam – 7 l/m² per hour",
-        "lehmiger_ton": "Loamy clay – 5 l/m² per hour",
-        "ton": "Clay – 3 l/m² per hour",
-        "verdichtet": "Compacted soil / lawn on clay – 1.5 l/m² per hour"
+        "eigener_wert": "Custom value (“Custom …” fields)",
+        "sand": "Sand – absorbs 30 l/m² per hour, stores 10 l/m² per 10 cm",
+        "lehmiger_sand": "Loamy sand – absorbs 25 l/m² per hour, stores 15 l/m² per 10 cm",
+        "sandiger_lehm": "Sandy loam – absorbs 20 l/m² per hour, stores 17 l/m² per 10 cm",
+        "lehm": "Loam – absorbs 15 l/m² per hour, stores 18 l/m² per 10 cm",
+        "schluffiger_lehm": "Silt loam – absorbs 10 l/m² per hour, stores 22 l/m² per 10 cm",
+        "toniger_lehm": "Clay loam – absorbs 7 l/m² per hour, stores 16 l/m² per 10 cm",
+        "lehmiger_ton": "Loamy clay – absorbs 5 l/m² per hour, stores 14 l/m² per 10 cm",
+        "ton": "Clay – absorbs 3 l/m² per hour, stores 13 l/m² per 10 cm",
+        "verdichtet": "Compacted soil / lawn on clay – absorbs 1.5 l/m² per hour, stores 10 l/m² per 10 cm"
       }
     }
   }

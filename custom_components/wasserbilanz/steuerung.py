@@ -30,7 +30,6 @@ from .const import (
     CONF_INTERVALL,
     CONF_LUFTFEUCHTE,
     CONF_MAX_LAUFZEIT,
-    CONF_MAX_UEBERSCHUSS,
     CONF_REGEN_HEUTE,
     CONF_REGEN_VORHERSAGE,
     CONF_SONNENHOEHE,
@@ -48,6 +47,7 @@ from .const import (
     CONF_WETTER,
     SIGNAL_UPDATE,
     STANDARD,
+    speicher,
     wasseraufnahme,
 )
 
@@ -246,7 +246,7 @@ class Wasserbilanz:
 
     async def _tagesabschluss(self, jetzt: datetime) -> None:
         regen = self._regen_heute_angerechnet()
-        neu = model.tagesabschluss(self.defizit, regen, float(self.k[CONF_MAX_UEBERSCHUSS]))
+        neu = model.tagesabschluss(self.defizit, regen, speicher(self.k))
         _LOGGER.info(
             "Tagesabschluss: Defizit %.2f mm − Regen %.2f mm = %.2f mm (Verdunstung heute %.2f mm)",
             self.defizit, regen, neu, self.verdunstung_heute,

@@ -38,6 +38,7 @@ from .const import (
     CONF_VENTIL,
     CONF_VERDUNSTUNGSFAKTOR,
     CONF_WETTER,
+    CONF_WURZELTIEFE,
     DOMAIN,
     ENTITAETEN_OPTIONAL,
     STANDARD,
@@ -93,7 +94,8 @@ def _parameter_schema(werte: dict[str, Any]) -> dict:
             )
         ),
         vol.Required(CONF_BODEN_MM_H, default=d(CONF_BODEN_MM_H)): _zahl(0.5, 100, 0.5, "l/m²·h"),
-        vol.Required(CONF_MAX_UEBERSCHUSS, default=d(CONF_MAX_UEBERSCHUSS)): _zahl(0, 50, 0.5, "mm"),
+        vol.Required(CONF_WURZELTIEFE, default=d(CONF_WURZELTIEFE)): _zahl(5, 100, 5, "cm"),
+        vol.Required(CONF_MAX_UEBERSCHUSS, default=d(CONF_MAX_UEBERSCHUSS)): _zahl(0, 100, 0.5, "l/m²"),
         vol.Required(CONF_TAGESABSCHLUSS, default=d(CONF_TAGESABSCHLUSS)): selector.TimeSelector(),
         vol.Required(CONF_ABEND_AKTIV, default=d(CONF_ABEND_AKTIV)): selector.BooleanSelector(),
         vol.Required(CONF_ABEND_VERSATZ, default=d(CONF_ABEND_VERSATZ)): _zahl(-180, 180, 5, "min"),

@@ -253,3 +253,25 @@ async def test_abend_starkregen_vorhersage(hass: HomeAssistant) -> None:
     assert s.regen_erwartet == 3.0
     assert s.laeuft is True
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_speicher() -> None:
+    from custom_components.wasserbilanz.const import STANDARD, speicher
+
+    assert speicher(STANDARD) == 10.0  # Eigener Wert: bisheriges Verhalten
+    assert speicher({**STANDARD, "bodenart": "sand"}) == 10.0  # 10 l/m² je 10 cm × 10 cm
+    assert speicher({**STANDARD, "bodenart": "lehm", "wurzeltiefe_cm": 30}) == 54.0
+    assert speicher({"max_ueberschuss_mm": 8}) == 8.0  # alte Einträge ohne Bodenart
+
+
+async def test_tagesabschluss_bodenart(hass: HomeAssistant) -> None:
+    """Lehm, Rasen 15 cm: 27 l/m² Vorrat; 40 mm Landregen über den Tag bleiben bis −27."""
+    entry = await _einrichten(hass, {"intervall_min": 60, "bodenart": "lehm", "wurzeltiefe_cm": 15})
+    s = entry.runtime_data
+    s.setze_defizit(0)
+    s.regen.gesamt, s.regen.summe = 40.0, 40.0
+    await _messwerte(hass, regen=40)
+    await s._tagesabschluss(dt_util.utcnow())
+    assert _defizit(hass) == -27
+    assert s.regen.max_pro_stunde == 15.0
+    assert await hass.config_entries.async_unload(entry.entry_id)

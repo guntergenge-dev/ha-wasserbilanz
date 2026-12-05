@@ -43,7 +43,8 @@
           "verdunstungsfaktor": "Verdunstungsfaktor",
           "bodenart": "Bodenart",
           "boden_mm_pro_stunde": "Eigene Wasseraufnahme (l/m² pro Stunde)",
-          "max_ueberschuss_mm": "Größter Regenüberschuss",
+          "wurzeltiefe_cm": "Wurzeltiefe",
+          "max_ueberschuss_mm": "Eigener Speicher (größter Regenvorrat)",
           "tagesabschluss_zeit": "Uhrzeit Tagesabschluss",
           "abend_aktiv": "Abendbewässerung",
           "abend_versatz_min": "Start vor Beginn der Goldenen Stunde",
@@ -64,9 +65,10 @@
           "abend_versatz_min": "Negative Werte = nach Beginn der Goldenen Stunde.",
           "abend_schwelle_mm": "Bewässert, wenn Defizit − Regen heute − Regenvorhersage größer ist.",
           "abend_gutschrift_mm": "Um so viel sinkt das Defizit nach einem Lauf.",
-          "max_ueberschuss_mm": "Mehr Regen als dieser Wert wird nicht als Vorrat gespeichert.",
+          "max_ueberschuss_mm": "Nur bei Bodenart „Eigener Wert“. Mehr Regen als dieser Wert wird nicht als Vorrat gespeichert.",
           "max_laufzeit_min": "Kein Lauf dauert länger.",
-          "bodenart": "Legt fest, wie viel Regen pro Stunde versickert und angerechnet wird; der Rest fließt ab. Bei „Eigener Wert“ gilt das Feld darunter."
+          "bodenart": "Legt fest, wie viel Regen pro Stunde versickert und wie viel davon der Boden als Vorrat hält; der Rest fließt ab. Bei „Eigener Wert“ gelten die Felder „Eigene …“.",
+          "wurzeltiefe_cm": "Durchwurzelte Bodenschicht: Rasen 10–15 cm, Beete 20–30 cm, Sträucher 40–60 cm. Speicher = Feldkapazität × Tiefe. Nicht bei „Eigener Wert“."
         }
       }
     }
@@ -111,16 +113,16 @@
   "selector": {
     "bodenart": {
       "options": {
-        "eigener_wert": "Eigener Wert (Feld darunter)",
-        "sand": "Sand – 30 l/m² pro Stunde",
-        "lehmiger_sand": "Lehmiger Sand – 25 l/m² pro Stunde",
-        "sandiger_lehm": "Sandiger Lehm – 20 l/m² pro Stunde",
-        "lehm": "Lehm – 15 l/m² pro Stunde",
-        "schluffiger_lehm": "Schluffiger Lehm – 10 l/m² pro Stunde",
-        "toniger_lehm": "Toniger Lehm – 7 l/m² pro Stunde",
-        "lehmiger_ton": "Lehmiger Ton – 5 l/m² pro Stunde",
-        "ton": "Ton – 3 l/m² pro Stunde",
-        "verdichtet": "Verdichteter Boden / Rasen auf Ton – 1,5 l/m² pro Stunde"
+        "eigener_wert": "Eigener Wert (Felder „Eigene …“)",
+        "sand": "Sand – nimmt 30 l/m² pro Stunde auf, speichert 10 l/m² je 10 cm",
+        "lehmiger_sand": "Lehmiger Sand – nimmt 25 l/m² pro Stunde auf, speichert 15 l/m² je 10 cm",
+        "sandiger_lehm": "Sandiger Lehm – nimmt 20 l/m² pro Stunde auf, speichert 17 l/m² je 10 cm",
+        "lehm": "Lehm – nimmt 15 l/m² pro Stunde auf, speichert 18 l/m² je 10 cm",
+        "schluffiger_lehm": "Schluffiger Lehm – nimmt 10 l/m² pro Stunde auf, speichert 22 l/m² je 10 cm",
+        "toniger_lehm": "Toniger Lehm – nimmt 7 l/m² pro Stunde auf, speichert 16 l/m² je 10 cm",
+        "lehmiger_ton": "Lehmiger Ton – nimmt 5 l/m² pro Stunde auf, speichert 14 l/m² je 10 cm",
+        "ton": "Ton – nimmt 3 l/m² pro Stunde auf, speichert 13 l/m² je 10 cm",
+        "verdichtet": "Verdichteter Boden / Rasen auf Ton – nimmt 1,5 l/m² pro Stunde auf, speichert 10 l/m² je 10 cm"
       }
     }
   }

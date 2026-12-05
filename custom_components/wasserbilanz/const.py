@@ -23,6 +23,7 @@ CONF_VERDUNSTUNGSFAKTOR = "verdunstungsfaktor"
 CONF_BODENART = "bodenart"
 CONF_BODEN_MM_H = "boden_mm_pro_stunde"
 CONF_MAX_UEBERSCHUSS = "max_ueberschuss_mm"
+CONF_WURZELTIEFE = "wurzeltiefe_cm"
 CONF_TAGESABSCHLUSS = "tagesabschluss_zeit"
 
 CONF_ABEND_AKTIV = "abend_aktiv"
@@ -46,6 +47,7 @@ STANDARD = {
     CONF_BODENART: "eigener_wert",
     CONF_BODEN_MM_H: 3.0,
     CONF_MAX_UEBERSCHUSS: 10.0,
+    CONF_WURZELTIEFE: 10,
     CONF_TAGESABSCHLUSS: "23:55:00",
     CONF_ABEND_AKTIV: True,
     CONF_ABEND_VERSATZ: 30,
@@ -61,27 +63,42 @@ STANDARD = {
     CONF_MAX_LAUFZEIT: 20,
 }
 
-# Wasseraufnahme (Infiltration) je Bodenart in l/m² pro Stunde (= mm/h).
-# Richtwerte für bewachsenen Gartenboden nach FAO (Irrigation Water Management,
-# Training Manual 1) und KA5; "eigener_wert" nimmt den Wert aus boden_mm_pro_stunde.
-BODENARTEN: dict[str, float | None] = {
+# Bodenarten: (Wasseraufnahme in l/m² pro Stunde = mm/h,
+#              nutzbare Feldkapazität in l/m² je 10 cm Boden = mm/dm).
+# Richtwerte für bewachsenen Gartenboden: Aufnahme nach FAO (Irrigation Water
+# Management, Training Manual 1), Feldkapazität nach KA5. "eigener_wert" nimmt
+# boden_mm_pro_stunde und max_ueberschuss_mm unverändert.
+BODENARTEN: dict[str, tuple[float, float] | None] = {
     "eigener_wert": None,
-    "sand": 30.0,
-    "lehmiger_sand": 25.0,
-    "sandiger_lehm": 20.0,
-    "lehm": 15.0,
-    "schluffiger_lehm": 10.0,
-    "toniger_lehm": 7.0,
-    "lehmiger_ton": 5.0,
-    "ton": 3.0,
-    "verdichtet": 1.5,
+    "sand": (30.0, 10.0),
+    "lehmiger_sand": (25.0, 15.0),
+    "sandiger_lehm": (20.0, 17.0),
+    "lehm": (15.0, 18.0),
+    "schluffiger_lehm": (10.0, 22.0),
+    "toniger_lehm": (7.0, 16.0),
+    "lehmiger_ton": (5.0, 14.0),
+    "ton": (3.0, 13.0),
+    "verdichtet": (1.5, 10.0),
 }
+
+
+def _bodenwerte(konfig: dict) -> tuple[float, float] | None:
+    return BODENARTEN.get(konfig.get(CONF_BODENART) or "eigener_wert")
 
 
 def wasseraufnahme(konfig: dict) -> float:
     """Wirksame Wasseraufnahme des Bodens in mm/h (l/m² pro Stunde)."""
-    wert = BODENARTEN.get(konfig.get(CONF_BODENART) or "eigener_wert")
-    return float(wert if wert is not None else konfig[CONF_BODEN_MM_H])
+    werte = _bodenwerte(konfig)
+    return float(werte[0] if werte else konfig[CONF_BODEN_MM_H])
+
+
+def speicher(konfig: dict) -> float:
+    """Wie viel Regen der Wurzelraum als Vorrat hält, in mm (l/m²)."""
+    werte = _bodenwerte(konfig)
+    if werte is None:
+        return abs(float(konfig[CONF_MAX_UEBERSCHUSS]))
+    tiefe_dm = float(konfig.get(CONF_WURZELTIEFE, 10)) / 10.0
+    return round(werte[1] * tiefe_dm, 1)
 
 
 SIGNAL_UPDATE = f"{DOMAIN}_update_{{}}"
