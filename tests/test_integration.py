@@ -5,16 +5,15 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    async_fire_time_changed,
-)
-
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.wasserbilanz.const import DOMAIN
 
@@ -87,7 +86,7 @@ async def test_optionen(hass: HomeAssistant) -> None:
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         {
-            "intervall_min": 5, "verdunstungsfaktor": 1.2, "boden_mm_pro_stunde": 4,
+            "intervall_min": 5, "verdunstungsfaktor": 1.2, "bodenart": "lehm", "boden_mm_pro_stunde": 4,
             "max_ueberschuss_mm": 8, "tagesabschluss_zeit": "23:50:00", "abend_aktiv": True,
             "abend_versatz_min": 30, "abend_schwelle_mm": 10, "abend_dauer_min": 10,
             "abend_gutschrift_mm": 10, "trocken_aktiv": False, "trocken_von_stunde": 13,
@@ -99,6 +98,16 @@ async def test_optionen(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     assert entry.options["uv_index"] is None  # geleertes optionales Feld
     assert entry.runtime_data.k["verdunstungsfaktor"] == 1.2
+    assert entry.runtime_data.regen.max_pro_stunde == 15.0  # Lehm, eigener Wert ignoriert
+
+
+def test_wasseraufnahme() -> None:
+    from custom_components.wasserbilanz.const import STANDARD, wasseraufnahme
+
+    assert wasseraufnahme(STANDARD) == 3.0  # Standard = bisheriges Verhalten
+    assert wasseraufnahme({**STANDARD, "bodenart": "sand"}) == 30.0
+    assert wasseraufnahme({**STANDARD, "boden_mm_pro_stunde": 8}) == 8.0
+    assert wasseraufnahme({"boden_mm_pro_stunde": 4}) == 4.0  # alte Einträge ohne Bodenart
 
 
 async def test_entitaeten_und_verdunstung(hass: HomeAssistant) -> None:

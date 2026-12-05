@@ -1,3 +1,5 @@
+<img src="custom_components/wasserbilanz/brand/icon.png" alt="" width="96" align="right">
+
 # Wasserbilanz-Bewässerung für Home Assistant
 
 Bewässert den Garten nach einer einfachen Wasserbilanz: Die Integration rechnet laufend aus, wie viel Wasser durch Verdunstung fehlt, zieht den Regen ab, den der Boden aufnehmen kann, und öffnet das Ventil nur, wenn wirklich Bedarf besteht.
@@ -9,7 +11,7 @@ Die Logik stammt aus einem bewährten Node-RED-Flow („Sprinklersteuerung“) u
 | Schritt | Wann | Was passiert |
 |---|---|---|
 | Verdunstung | alle *Rechenintervall* Minuten (Standard 10) | Aus Temperatur, Luftfeuchte, Sonnenhöhe und UV-Index wird die Verdunstung berechnet und zum **Wasserdefizit** addiert. |
-| Regenanrechnung | bei jedem Intervall | Vom Tagesregen zählt pro gleitender Stunde höchstens, was der Boden aufnehmen kann (Standard 3 mm/h); der Rest fließt ab. |
+| Regenanrechnung | bei jedem Intervall | Vom Tagesregen zählt pro gleitender Stunde höchstens, was der Boden aufnehmen kann – je nach **Bodenart** (Standard: eigener Wert 3 l/m² pro Stunde); der Rest fließt ab. |
 | Abendbewässerung | Beginn der Goldenen Stunde minus *Versatz* (Standard 30 min) | Bewässert *Dauer* Minuten (Standard 10), wenn Defizit − Regen heute − Regenvorhersage größer als die *Schwelle* ist (Standard 10 mm). Danach sinkt das Defizit um die *Gutschrift* (Standard 10 mm). |
 | Trockenheit | zu jeder vollen Stunde zwischen *von* und *bis* (Standard 13–17 Uhr) | Bei einem Defizit über der *Schwelle* (Standard 5 mm) kurz bewässern (Standard 90 s), danach Defizit − 1,5 mm. |
 | Tagesabschluss | *Uhrzeit* (Standard 23:55) | Angerechneter Regen wird vom Defizit abgezogen; ein Überschuss ist auf *größten Regenüberschuss* begrenzt (Standard 10 mm). |
@@ -56,6 +58,25 @@ Bei der Einrichtung werden die Entitäten gewählt:
 | UV-Index lokal | nein | Wetterstation |
 | Wetter-Entität | nein | Ersatz für den UV-Index (Attribut `uv_index`) |
 | Regenvorhersage 24 h | nein | mm |
+
+### Bodenart
+
+Wie viel Regen der Boden pro Stunde aufnimmt, hängt von der Bodenart ab. Unter **Konfigurieren** lässt sie sich aus einer Liste wählen oder als eigener Wert in Liter pro m² und Stunde angeben (1 l/m² = 1 mm Regen):
+
+| Bodenart | Wasseraufnahme (l/m² pro Stunde) |
+|---|---|
+| Sand | 30 |
+| Lehmiger Sand | 25 |
+| Sandiger Lehm | 20 |
+| Lehm | 15 |
+| Schluffiger Lehm | 10 |
+| Toniger Lehm | 7 |
+| Lehmiger Ton | 5 |
+| Ton | 3 |
+| Verdichteter Boden / Rasen auf Ton | 1,5 |
+| Eigener Wert | frei, Standard 3 |
+
+Richtwerte für bewachsenen Gartenboden (nach FAO, *Irrigation Water Management*, und KA5). Mit der Spatenprobe lässt sich die Bodenart grob bestimmen: Sand rieselt, Lehm lässt sich formen und bricht, Ton ist glänzend und knetbar. Wer es genau wissen will, gießt 10 l auf 1 m² und misst, wie lange es dauert, bis nichts mehr steht.
 
 Alle Parameter aus der Tabelle oben lassen sich danach unter **Konfigurieren** ändern, ebenso die Entitäten. Zusätzlich gibt es eine **höchste Laufzeit** (Standard 20 min), die kein Lauf überschreitet.
 

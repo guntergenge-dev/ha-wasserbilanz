@@ -5,19 +5,20 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
+    BODENARTEN,
     CONF_ABEND_AKTIV,
     CONF_ABEND_DAUER,
     CONF_ABEND_GUTSCHRIFT,
     CONF_ABEND_SCHWELLE,
     CONF_ABEND_VERSATZ,
     CONF_BODEN_MM_H,
+    CONF_BODENART,
     CONF_INTERVALL,
     CONF_LUFTFEUCHTE,
     CONF_MAX_LAUFZEIT,
@@ -84,7 +85,14 @@ def _parameter_schema(werte: dict[str, Any]) -> dict:
     return {
         vol.Required(CONF_INTERVALL, default=d(CONF_INTERVALL)): _zahl(1, 60, 1, "min"),
         vol.Required(CONF_VERDUNSTUNGSFAKTOR, default=d(CONF_VERDUNSTUNGSFAKTOR)): _zahl(0.1, 5, 0.05),
-        vol.Required(CONF_BODEN_MM_H, default=d(CONF_BODEN_MM_H)): _zahl(0.5, 50, 0.5, "mm/h"),
+        vol.Required(CONF_BODENART, default=d(CONF_BODENART)): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(BODENARTEN),
+                translation_key=CONF_BODENART,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+        vol.Required(CONF_BODEN_MM_H, default=d(CONF_BODEN_MM_H)): _zahl(0.5, 100, 0.5, "l/m²·h"),
         vol.Required(CONF_MAX_UEBERSCHUSS, default=d(CONF_MAX_UEBERSCHUSS)): _zahl(0, 50, 0.5, "mm"),
         vol.Required(CONF_TAGESABSCHLUSS, default=d(CONF_TAGESABSCHLUSS)): selector.TimeSelector(),
         vol.Required(CONF_ABEND_AKTIV, default=d(CONF_ABEND_AKTIV)): selector.BooleanSelector(),

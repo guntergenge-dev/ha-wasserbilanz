@@ -1,7 +1,9 @@
 {
   "domain": "wasserbilanz",
   "name": "Wasserbilanz-Bewässerung",
-  "codeowners": ["@guntergenge-dev"],
+  "codeowners": [
+    "@guntergenge-dev"
+  ],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/guntergenge-dev/ha-wasserbilanz",
@@ -9,5 +11,5 @@
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/guntergenge-dev/ha-wasserbilanz/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

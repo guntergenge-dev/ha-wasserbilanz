@@ -41,7 +41,8 @@
         "data": {
           "intervall_min": "Rechenintervall",
           "verdunstungsfaktor": "Verdunstungsfaktor",
-          "boden_mm_pro_stunde": "Boden nimmt höchstens auf (pro Stunde)",
+          "bodenart": "Bodenart",
+          "boden_mm_pro_stunde": "Eigene Wasseraufnahme (l/m² pro Stunde)",
           "max_ueberschuss_mm": "Größter Regenüberschuss",
           "tagesabschluss_zeit": "Uhrzeit Tagesabschluss",
           "abend_aktiv": "Abendbewässerung",
@@ -59,12 +60,13 @@
         },
         "data_description": {
           "verdunstungsfaktor": "Skaliert die berechnete Verdunstung. 1 = wie im Node-RED-Flow.",
-          "boden_mm_pro_stunde": "Regen darüber fließt ab und wird nicht angerechnet. Lehm/Ton etwa 3 mm/h.",
+          "boden_mm_pro_stunde": "Nur bei Bodenart „Eigener Wert“. 1 l/m² entspricht 1 mm Niederschlag.",
           "abend_versatz_min": "Negative Werte = nach Beginn der Goldenen Stunde.",
           "abend_schwelle_mm": "Bewässert, wenn Defizit − Regen heute − Regenvorhersage größer ist.",
           "abend_gutschrift_mm": "Um so viel sinkt das Defizit nach einem Lauf.",
           "max_ueberschuss_mm": "Mehr Regen als dieser Wert wird nicht als Vorrat gespeichert.",
-          "max_laufzeit_min": "Kein Lauf dauert länger."
+          "max_laufzeit_min": "Kein Lauf dauert länger.",
+          "bodenart": "Legt fest, wie viel Regen pro Stunde versickert und angerechnet wird; der Rest fließt ab. Bei „Eigener Wert“ gilt das Feld darunter."
         }
       }
     }
@@ -100,6 +102,22 @@
       },
       "naechster_abendstart": {
         "name": "Nächster Abendstart"
+      }
+    }
+  },
+  "selector": {
+    "bodenart": {
+      "options": {
+        "eigener_wert": "Eigener Wert (Feld darunter)",
+        "sand": "Sand – 30 l/m² pro Stunde",
+        "lehmiger_sand": "Lehmiger Sand – 25 l/m² pro Stunde",
+        "sandiger_lehm": "Sandiger Lehm – 20 l/m² pro Stunde",
+        "lehm": "Lehm – 15 l/m² pro Stunde",
+        "schluffiger_lehm": "Schluffiger Lehm – 10 l/m² pro Stunde",
+        "toniger_lehm": "Toniger Lehm – 7 l/m² pro Stunde",
+        "lehmiger_ton": "Lehmiger Ton – 5 l/m² pro Stunde",
+        "ton": "Ton – 3 l/m² pro Stunde",
+        "verdichtet": "Verdichteter Boden / Rasen auf Ton – 1,5 l/m² pro Stunde"
       }
     }
   }

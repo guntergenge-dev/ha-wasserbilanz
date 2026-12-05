@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
 import logging
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from homeassistant.const import STATE_ON, STATE_OPEN, STATE_OPENING
@@ -25,7 +25,6 @@ from .const import (
     CONF_ABEND_GUTSCHRIFT,
     CONF_ABEND_SCHWELLE,
     CONF_ABEND_VERSATZ,
-    CONF_BODEN_MM_H,
     CONF_INTERVALL,
     CONF_LUFTFEUCHTE,
     CONF_MAX_LAUFZEIT,
@@ -47,6 +46,7 @@ from .const import (
     CONF_WETTER,
     SIGNAL_UPDATE,
     STANDARD,
+    wasseraufnahme,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -62,7 +62,7 @@ class Wasserbilanz:
 
         self.defizit: float = 0.0
         self.automatik: bool = False
-        self.regen = model.Regenanrechnung(max_pro_stunde=float(self.k[CONF_BODEN_MM_H]))
+        self.regen = model.Regenanrechnung(max_pro_stunde=wasseraufnahme(self.k))
         self.verdunstung_heute: float = 0.0
         self.angerechneter_regen: float = 0.0
         self.letzte_bewaesserung: datetime | None = None
@@ -218,8 +218,8 @@ class Wasserbilanz:
         """Beginn der Goldenen Stunde am Abend minus Versatz (wie suncron in Node-RED)."""
         versatz = timedelta(minutes=int(self.k[CONF_ABEND_VERSATZ]))
         try:
-            from astral import SunDirection  # noqa: PLC0415
-            from astral.sun import golden_hour  # noqa: PLC0415
+            from astral import SunDirection
+            from astral.sun import golden_hour
 
             ort, _hoehe = get_astral_location(self.hass)
             beginn, _ende = golden_hour(
@@ -312,7 +312,7 @@ class Wasserbilanz:
                 domain, service, {"entity_id": entity_id}, blocking=True
             )
             self._ventil_von_uns = auf
-        except Exception:  # noqa: BLE001 – Schalten darf die Steuerung nicht stoppen
+        except Exception:
             _LOGGER.exception("Ventil %s konnte nicht %s werden", entity_id,
                               "geöffnet" if auf else "geschlossen")
 

@@ -41,7 +41,8 @@
         "data": {
           "intervall_min": "Calculation interval",
           "verdunstungsfaktor": "Evaporation factor",
-          "boden_mm_pro_stunde": "Max. soil infiltration per hour",
+          "bodenart": "Soil type",
+          "boden_mm_pro_stunde": "Custom infiltration (l/m² per hour)",
           "max_ueberschuss_mm": "Max. rain surplus",
           "tagesabschluss_zeit": "Daily close time",
           "abend_aktiv": "Evening watering",
@@ -59,12 +60,13 @@
         },
         "data_description": {
           "verdunstungsfaktor": "Scales the calculated evaporation. 1 = as in the Node-RED flow.",
-          "boden_mm_pro_stunde": "Rain above this runs off and is not credited.",
+          "boden_mm_pro_stunde": "Only with soil type “Custom value”. 1 l/m² equals 1 mm of rain.",
           "abend_versatz_min": "Negative = after golden hour begins.",
           "abend_schwelle_mm": "Waters if deficit − rain today − forecast is larger.",
           "abend_gutschrift_mm": "Deficit is reduced by this after a run.",
           "max_ueberschuss_mm": "Rain beyond this is not stored as surplus.",
-          "max_laufzeit_min": "No run lasts longer."
+          "max_laufzeit_min": "No run lasts longer.",
+          "bodenart": "How much rain per hour soaks in and is credited; the rest runs off. With “Custom value” the field below applies."
         }
       }
     }
@@ -100,6 +102,22 @@
       },
       "naechster_abendstart": {
         "name": "Next evening start"
+      }
+    }
+  },
+  "selector": {
+    "bodenart": {
+      "options": {
+        "eigener_wert": "Custom value (field below)",
+        "sand": "Sand – 30 l/m² per hour",
+        "lehmiger_sand": "Loamy sand – 25 l/m² per hour",
+        "sandiger_lehm": "Sandy loam – 20 l/m² per hour",
+        "lehm": "Loam – 15 l/m² per hour",
+        "schluffiger_lehm": "Silt loam – 10 l/m² per hour",
+        "toniger_lehm": "Clay loam – 7 l/m² per hour",
+        "lehmiger_ton": "Loamy clay – 5 l/m² per hour",
+        "ton": "Clay – 3 l/m² per hour",
+        "verdichtet": "Compacted soil / lawn on clay – 1.5 l/m² per hour"
       }
     }
   }
