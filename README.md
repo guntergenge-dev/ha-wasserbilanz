@@ -1,0 +1,74 @@
+# Wasserbilanz-Bewässerung für Home Assistant
+
+Bewässert den Garten nach einer einfachen Wasserbilanz: Die Integration rechnet laufend aus, wie viel Wasser durch Verdunstung fehlt, zieht den Regen ab, den der Boden aufnehmen kann, und öffnet das Ventil nur, wenn wirklich Bedarf besteht.
+
+Die Logik stammt aus einem bewährten Node-RED-Flow („Sprinklersteuerung“) und rechnet identisch.
+
+## Funktionsweise
+
+| Schritt | Wann | Was passiert |
+|---|---|---|
+| Verdunstung | alle *Rechenintervall* Minuten (Standard 10) | Aus Temperatur, Luftfeuchte, Sonnenhöhe und UV-Index wird die Verdunstung berechnet und zum **Wasserdefizit** addiert. |
+| Regenanrechnung | bei jedem Intervall | Vom Tagesregen zählt pro gleitender Stunde höchstens, was der Boden aufnehmen kann (Standard 3 mm/h); der Rest fließt ab. |
+| Abendbewässerung | Beginn der Goldenen Stunde minus *Versatz* (Standard 30 min) | Bewässert *Dauer* Minuten (Standard 10), wenn Defizit − Regen heute − Regenvorhersage größer als die *Schwelle* ist (Standard 10 mm). Danach sinkt das Defizit um die *Gutschrift* (Standard 10 mm). |
+| Trockenheit | zu jeder vollen Stunde zwischen *von* und *bis* (Standard 13–17 Uhr) | Bei einem Defizit über der *Schwelle* (Standard 5 mm) kurz bewässern (Standard 90 s), danach Defizit − 1,5 mm. |
+| Tagesabschluss | *Uhrzeit* (Standard 23:55) | Angerechneter Regen wird vom Defizit abgezogen; ein Überschuss ist auf *größten Regenüberschuss* begrenzt (Standard 10 mm). |
+
+Verdunstungsformel (Stundenwert, auf das Intervall umgerechnet und mit dem *Verdunstungsfaktor* skaliert):
+
+```
+wl = max(0, (8,13 · T / 18,02) · ln(100 / rF) / 44)          Luft
+ws = max(0, 2 · (2,64 · UV / 2) / 44 · sin(Sonnenhöhe))       Sonne
+Verdunstung pro Intervall = (wl + ws) · Intervall / 60 · Faktor
+```
+
+## Entitäten
+
+| Entität | Bedeutung |
+|---|---|
+| `number.<name>_wasserdefizit` | Fehlende Wassermenge in mm (positiv = zu trocken). Lässt sich von Hand setzen. |
+| `switch.<name>_automatik` | **An:** Ventil wird geschaltet. **Aus (Standard):** Es wird nur simuliert – das Defizit wird fortgeschrieben, aber nichts geschaltet. |
+| `button.<name>_jetzt_bewaessern` | Startet sofort einen Lauf mit den Abend-Einstellungen. |
+| `sensor.<name>_verdunstung_heute` | Seit dem letzten Tagesabschluss verdunstet (mm). |
+| `sensor.<name>_regen_angerechnet` | Heute angerechneter Regen (mm). |
+| `sensor.<name>_letzte_bewaesserung` / `_art_der_letzten_bewaesserung` | Zeitpunkt und Art (Abend, Trockenheit, Manuell; „simuliert“ bei Automatik aus). |
+| `sensor.<name>_naechster_abendstart` | Geplanter Start der nächsten Abendbewässerung. |
+
+## Installation
+
+**HACS:** Dieses Repository als benutzerdefiniertes Repository (Typ *Integration*) hinzufügen, „Wasserbilanz-Bewässerung“ installieren und Home Assistant neu starten.
+
+**Manuell:** Den Ordner `custom_components/wasserbilanz` nach `config/custom_components/` kopieren und neu starten.
+
+Danach: *Einstellungen → Geräte & Dienste → Integration hinzufügen → Wasserbilanz-Bewässerung*.
+
+## Einrichtung
+
+Bei der Einrichtung werden die Entitäten gewählt:
+
+| Feld | Pflicht | Beispiel |
+|---|---|---|
+| Ventil oder Schalter | ja | `switch.…`, `valve.…` oder `input_boolean.…` |
+| Außentemperatur | ja | °C |
+| Relative Luftfeuchte | ja | % |
+| Regenmenge heute | ja | Tageszähler in mm, der um Mitternacht auf 0 geht |
+| Sonnenhöhe | nein | sonst `sun.sun` (Attribut `elevation`) |
+| UV-Index lokal | nein | Wetterstation |
+| Wetter-Entität | nein | Ersatz für den UV-Index (Attribut `uv_index`) |
+| Regenvorhersage 24 h | nein | mm |
+
+Alle Parameter aus der Tabelle oben lassen sich danach unter **Konfigurieren** ändern, ebenso die Entitäten. Zusätzlich gibt es eine **höchste Laufzeit** (Standard 20 min), die kein Lauf überschreitet.
+
+## Umstieg von Node-RED
+
+1. Integration einrichten, **Automatik aus** lassen und ein paar Tage parallel laufen lassen. Das Wasserdefizit sollte dem bisherigen `input_number.missingwater` folgen.
+2. Startwert übernehmen: aktuellen Wert von `input_number.missingwater` in das Wasserdefizit eintragen.
+3. Node-RED-Flow deaktivieren, dann **Automatik einschalten**.
+
+Nie beide gleichzeitig schalten lassen, sonst wird doppelt bewässert.
+
+## Hinweise
+
+- Startet Home Assistant neu, fehlt der Regenverlauf des Tages; wie im Node-RED-Flow wird dann vorsichtig geschätzt (höchstens *Boden mm/h* × vergangene Stunden).
+- Wird die Automatik während eines Laufs ausgeschaltet, schließt das Ventil sofort.
+- Tests: `pip install pytest-homeassistant-custom-component && pytest`

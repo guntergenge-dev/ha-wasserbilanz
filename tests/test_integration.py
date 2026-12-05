@@ -1,0 +1,181 @@
+"""Tests der Wasserbilanz-Bewässerung in einer Home-Assistant-Testumgebung."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+import pytest
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+
+from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+
+from custom_components.wasserbilanz.const import DOMAIN
+
+VENTIL = "input_boolean.sprinkler"
+DATEN = {
+    "ventil": VENTIL,
+    "temperatur": "sensor.temp",
+    "luftfeuchte": "sensor.feuchte",
+    "regen_heute": "sensor.regen",
+    "sonnenhoehe": "sensor.sonne",
+    "uv_index": "sensor.uv",
+    "regen_vorhersage": "sensor.vorhersage",
+}
+
+
+@pytest.fixture(autouse=True)
+def auto_enable_custom_integrations(enable_custom_integrations):
+    yield
+
+
+async def _messwerte(hass, temp=25, feuchte=40, regen=0, sonne=45, uv=6, vorhersage=0):
+    for eid, wert in (
+        ("sensor.temp", temp), ("sensor.feuchte", feuchte), ("sensor.regen", regen),
+        ("sensor.sonne", sonne), ("sensor.uv", uv), ("sensor.vorhersage", vorhersage),
+    ):
+        hass.states.async_set(eid, str(wert))
+    await hass.async_block_till_done()
+
+
+async def _einrichten(hass: HomeAssistant, optionen: dict | None = None) -> MockConfigEntry:
+    await async_setup_component(hass, "input_boolean", {"input_boolean": {"sprinkler": None}})
+    await _messwerte(hass)
+    entry = MockConfigEntry(domain=DOMAIN, title="Garten", data=DATEN, options=optionen or {})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def _eid(hass, schluessel: str) -> str:
+    from homeassistant.helpers import entity_registry as er
+    reg = er.async_get(hass)
+    for e in reg.entities.values():
+        if e.platform == DOMAIN and e.unique_id.endswith("_" + schluessel):
+            return e.entity_id
+    raise KeyError(schluessel)
+
+
+def _defizit(hass) -> float:
+    return float(hass.states.get(_eid(hass, "defizit")).state)
+
+
+async def test_einrichtungsdialog(hass: HomeAssistant) -> None:
+    await async_setup_component(hass, "input_boolean", {"input_boolean": {"sprinkler": None}})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"name": "Garten", **DATEN})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Garten"
+    assert result["data"]["ventil"] == VENTIL
+
+
+async def test_optionen(hass: HomeAssistant) -> None:
+    entry = await _einrichten(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["step_id"] == "init"
+    ohne_uv = {k: v for k, v in DATEN.items() if k != "uv_index"}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], ohne_uv)
+    assert result["step_id"] == "parameter"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            "intervall_min": 5, "verdunstungsfaktor": 1.2, "boden_mm_pro_stunde": 4,
+            "max_ueberschuss_mm": 8, "tagesabschluss_zeit": "23:50:00", "abend_aktiv": True,
+            "abend_versatz_min": 30, "abend_schwelle_mm": 10, "abend_dauer_min": 10,
+            "abend_gutschrift_mm": 10, "trocken_aktiv": False, "trocken_von_stunde": 13,
+            "trocken_bis_stunde": 17, "trocken_schwelle_mm": 5, "trocken_dauer_s": 90,
+            "trocken_gutschrift_mm": 1.5, "max_laufzeit_min": 20,
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["uv_index"] is None  # geleertes optionales Feld
+    assert entry.runtime_data.k["verdunstungsfaktor"] == 1.2
+
+
+async def test_entitaeten_und_verdunstung(hass: HomeAssistant) -> None:
+    await _einrichten(hass)
+    assert hass.states.get(_eid(hass, "automatik")).state == "off"
+    assert _defizit(hass) == 0
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=11))
+    await hass.async_block_till_done()
+    assert _defizit(hass) > 0
+
+
+async def test_simulation_schaltet_nicht(hass: HomeAssistant) -> None:
+    entry = await _einrichten(hass)
+    await hass.services.async_call("number", "set_value", {"entity_id": _eid(hass, "defizit"), "value": 20}, blocking=True)
+    await hass.services.async_call("button", "press", {"entity_id": _eid(hass, "jetzt_bewaessern")}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get(VENTIL).state == "off"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=11))
+    await hass.async_block_till_done()
+    assert entry.runtime_data.letzte_art == "Manuell (simuliert)"
+    assert entry.runtime_data.laeuft is False
+
+
+async def test_automatik_schaltet_und_schreibt_gut(hass: HomeAssistant) -> None:
+    entry = await _einrichten(hass, {"intervall_min": 60})
+    await hass.services.async_call("switch", "turn_on", {"entity_id": _eid(hass, "automatik")}, blocking=True)
+    await hass.services.async_call("number", "set_value", {"entity_id": _eid(hass, "defizit"), "value": 20}, blocking=True)
+    await entry.runtime_data.bewaessern(60, 10.0, "Test")
+    await hass.async_block_till_done()
+    assert hass.states.get(VENTIL).state == "on"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=61))
+    await hass.async_block_till_done()
+    assert hass.states.get(VENTIL).state == "off"
+    assert _defizit(hass) == pytest.approx(10.0, abs=0.01)
+    assert hass.states.get(_eid(hass, "letzte_bewaesserung")).state not in ("unknown", None)
+
+
+async def test_max_laufzeit_begrenzt(hass: HomeAssistant) -> None:
+    entry = await _einrichten(hass, {"max_laufzeit_min": 1, "intervall_min": 60})
+    await hass.services.async_call("switch", "turn_on", {"entity_id": _eid(hass, "automatik")}, blocking=True)
+    await entry.runtime_data.bewaessern(3600, 1.0, "Test")
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=61))
+    await hass.async_block_till_done()
+    assert hass.states.get(VENTIL).state == "off"
+
+
+async def test_automatik_aus_schliesst_ventil(hass: HomeAssistant) -> None:
+    entry = await _einrichten(hass)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": _eid(hass, "automatik")}, blocking=True)
+    await entry.runtime_data.bewaessern(600, 10.0, "Test")
+    await hass.async_block_till_done()
+    assert hass.states.get(VENTIL).state == "on"
+    await hass.services.async_call("switch", "turn_off", {"entity_id": _eid(hass, "automatik")}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get(VENTIL).state == "off"
+
+
+async def test_abendentscheidung(hass: HomeAssistant) -> None:
+    entry = await _einrichten(hass, {"intervall_min": 60})
+    s = entry.runtime_data
+    s.setze_defizit(15)
+    await _messwerte(hass, vorhersage=6)  # 15 − 6 = 9 ≤ 10: nicht bewässern
+    await s._abend(dt_util.utcnow())
+    assert s.laeuft is False
+    await _messwerte(hass, vorhersage=2)  # 15 − 2 = 13 > 10: bewässern
+    await s._abend(dt_util.utcnow())
+    assert s.laeuft is True
+    assert s.naechster_abendstart is not None
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_tagesabschluss_und_unload(hass: HomeAssistant) -> None:
+    entry = await _einrichten(hass, {"intervall_min": 60})
+    s = entry.runtime_data
+    s.setze_defizit(2)
+    s.regen.gesamt, s.regen.summe = 30.0, 30.0  # 30 mm angerechnet, Überschuss max. 10
+    await _messwerte(hass, regen=30)
+    await s._tagesabschluss(dt_util.utcnow())
+    assert _defizit(hass) == -10
+    assert await hass.config_entries.async_unload(entry.entry_id)

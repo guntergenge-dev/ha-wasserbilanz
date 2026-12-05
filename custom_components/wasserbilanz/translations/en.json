@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Water balance irrigation",
+        "description": "Select the sensors and the valve. Parameters are set afterwards via Configure.",
+        "data": {
+          "name": "Name",
+          "ventil": "Sprinkler valve or switch",
+          "temperatur": "Outdoor temperature",
+          "luftfeuchte": "Relative humidity",
+          "regen_heute": "Rain today (daily counter)",
+          "sonnenhoehe": "Sun elevation (optional, else sun.sun)",
+          "uv_index": "Local UV index (optional)",
+          "wetter": "Weather entity for UV forecast (optional)",
+          "regen_vorhersage": "Rain forecast next 24 h (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This valve is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Entities",
+        "data": {
+          "ventil": "Sprinkler valve or switch",
+          "temperatur": "Outdoor temperature",
+          "luftfeuchte": "Relative humidity",
+          "regen_heute": "Rain today (daily counter)",
+          "sonnenhoehe": "Sun elevation (optional, else sun.sun)",
+          "uv_index": "Local UV index (optional)",
+          "wetter": "Weather entity for UV forecast (optional)",
+          "regen_vorhersage": "Rain forecast next 24 h (optional)"
+        }
+      },
+      "parameter": {
+        "title": "Parameter",
+        "data": {
+          "intervall_min": "Calculation interval",
+          "verdunstungsfaktor": "Evaporation factor",
+          "boden_mm_pro_stunde": "Max. soil infiltration per hour",
+          "max_ueberschuss_mm": "Max. rain surplus",
+          "tagesabschluss_zeit": "Daily close time",
+          "abend_aktiv": "Evening watering",
+          "abend_versatz_min": "Start before golden hour",
+          "abend_schwelle_mm": "Evening: water above deficit",
+          "abend_dauer_min": "Evening: duration",
+          "abend_gutschrift_mm": "Evening: credit per run",
+          "trocken_aktiv": "Extra watering in drought",
+          "trocken_von_stunde": "Drought: from hour",
+          "trocken_bis_stunde": "Drought: until hour",
+          "trocken_schwelle_mm": "Drought: above deficit",
+          "trocken_dauer_s": "Drought: duration",
+          "trocken_gutschrift_mm": "Drought: credit per run",
+          "max_laufzeit_min": "Max. run time (safety)"
+        },
+        "data_description": {
+          "verdunstungsfaktor": "Scales the calculated evaporation. 1 = as in the Node-RED flow.",
+          "boden_mm_pro_stunde": "Rain above this runs off and is not credited.",
+          "abend_versatz_min": "Negative = after golden hour begins.",
+          "abend_schwelle_mm": "Waters if deficit − rain today − forecast is larger.",
+          "abend_gutschrift_mm": "Deficit is reduced by this after a run.",
+          "max_ueberschuss_mm": "Rain beyond this is not stored as surplus.",
+          "max_laufzeit_min": "No run lasts longer."
+        }
+      }
+    }
+  },
+  "entity": {
+    "number": {
+      "defizit": {
+        "name": "Water deficit"
+      }
+    },
+    "switch": {
+      "automatik": {
+        "name": "Automatic"
+      }
+    },
+    "button": {
+      "jetzt_bewaessern": {
+        "name": "Water now"
+      }
+    },
+    "sensor": {
+      "verdunstung_heute": {
+        "name": "Evaporation today"
+      },
+      "regen_angerechnet": {
+        "name": "Rain credited"
+      },
+      "letzte_bewaesserung": {
+        "name": "Last watering"
+      },
+      "letzte_art": {
+        "name": "Type of last watering"
+      },
+      "naechster_abendstart": {
+        "name": "Next evening start"
+      }
+    }
+  }
+}

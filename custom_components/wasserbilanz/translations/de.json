@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wasserbilanz-Bewässerung",
+        "description": "Entitäten für Messwerte und Ventil wählen. Die Parameter stellst du danach unter „Konfigurieren“ ein.",
+        "data": {
+          "name": "Name",
+          "ventil": "Ventil oder Schalter des Sprinklers",
+          "temperatur": "Außentemperatur",
+          "luftfeuchte": "Relative Luftfeuchte",
+          "regen_heute": "Regenmenge heute (Tageszähler)",
+          "sonnenhoehe": "Sonnenhöhe (optional, sonst sun.sun)",
+          "uv_index": "UV-Index lokal (optional)",
+          "wetter": "Wetter-Entität für UV-Vorhersage (optional)",
+          "regen_vorhersage": "Regenvorhersage nächste 24 h (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Für dieses Ventil gibt es schon eine Bewässerung."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Entitäten",
+        "data": {
+          "ventil": "Ventil oder Schalter des Sprinklers",
+          "temperatur": "Außentemperatur",
+          "luftfeuchte": "Relative Luftfeuchte",
+          "regen_heute": "Regenmenge heute (Tageszähler)",
+          "sonnenhoehe": "Sonnenhöhe (optional, sonst sun.sun)",
+          "uv_index": "UV-Index lokal (optional)",
+          "wetter": "Wetter-Entität für UV-Vorhersage (optional)",
+          "regen_vorhersage": "Regenvorhersage nächste 24 h (optional)"
+        }
+      },
+      "parameter": {
+        "title": "Parameter",
+        "data": {
+          "intervall_min": "Rechenintervall",
+          "verdunstungsfaktor": "Verdunstungsfaktor",
+          "boden_mm_pro_stunde": "Boden nimmt höchstens auf (pro Stunde)",
+          "max_ueberschuss_mm": "Größter Regenüberschuss",
+          "tagesabschluss_zeit": "Uhrzeit Tagesabschluss",
+          "abend_aktiv": "Abendbewässerung",
+          "abend_versatz_min": "Start vor Beginn der Goldenen Stunde",
+          "abend_schwelle_mm": "Abend: bewässern ab Defizit",
+          "abend_dauer_min": "Abend: Dauer",
+          "abend_gutschrift_mm": "Abend: Gutschrift je Lauf",
+          "trocken_aktiv": "Zusatzbewässerung bei Trockenheit",
+          "trocken_von_stunde": "Trockenheit: ab Stunde",
+          "trocken_bis_stunde": "Trockenheit: bis Stunde",
+          "trocken_schwelle_mm": "Trockenheit: ab Defizit",
+          "trocken_dauer_s": "Trockenheit: Dauer",
+          "trocken_gutschrift_mm": "Trockenheit: Gutschrift je Lauf",
+          "max_laufzeit_min": "Höchste Laufzeit (Sicherheit)"
+        },
+        "data_description": {
+          "verdunstungsfaktor": "Skaliert die berechnete Verdunstung. 1 = wie im Node-RED-Flow.",
+          "boden_mm_pro_stunde": "Regen darüber fließt ab und wird nicht angerechnet. Lehm/Ton etwa 3 mm/h.",
+          "abend_versatz_min": "Negative Werte = nach Beginn der Goldenen Stunde.",
+          "abend_schwelle_mm": "Bewässert, wenn Defizit − Regen heute − Regenvorhersage größer ist.",
+          "abend_gutschrift_mm": "Um so viel sinkt das Defizit nach einem Lauf.",
+          "max_ueberschuss_mm": "Mehr Regen als dieser Wert wird nicht als Vorrat gespeichert.",
+          "max_laufzeit_min": "Kein Lauf dauert länger."
+        }
+      }
+    }
+  },
+  "entity": {
+    "number": {
+      "defizit": {
+        "name": "Wasserdefizit"
+      }
+    },
+    "switch": {
+      "automatik": {
+        "name": "Automatik"
+      }
+    },
+    "button": {
+      "jetzt_bewaessern": {
+        "name": "Jetzt bewässern"
+      }
+    },
+    "sensor": {
+      "verdunstung_heute": {
+        "name": "Verdunstung heute"
+      },
+      "regen_angerechnet": {
+        "name": "Regen angerechnet"
+      },
+      "letzte_bewaesserung": {
+        "name": "Letzte Bewässerung"
+      },
+      "letzte_art": {
+        "name": "Art der letzten Bewässerung"
+      },
+      "naechster_abendstart": {
+        "name": "Nächster Abendstart"
+      }
+    }
+  }
+}
