@@ -6,8 +6,10 @@ import logging
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
+import voluptuous as vol
 from homeassistant.const import STATE_ON, STATE_OPEN, STATE_OPENING
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_call_later,
@@ -68,6 +70,8 @@ class Wasserbilanz:
         self.letzte_bewaesserung: datetime | None = None
         self.letzte_art: str | None = None
         self.naechster_abendstart: datetime | None = None
+        self.regen_erwartet: float | None = None
+        self._erwartet_zeit: datetime | None = None
         self.laeuft: bool = False
 
         self._abmelden: list[CALLBACK_TYPE] = []
@@ -146,6 +150,48 @@ class Wasserbilanz:
             return vorhersage
         return 0.0
 
+    async def _stundenvorhersage(self) -> list[float | None] | None:
+        """Stündliche Regenmengen der nächsten 24 h aus der Wetter-Entität, sonst None."""
+        wetter = self.k.get(CONF_WETTER)
+        if not wetter or self.hass.states.get(wetter) is None:
+            return None
+        try:
+            antwort = await self.hass.services.async_call(
+                "weather", "get_forecasts", {"entity_id": wetter, "type": "hourly"},
+                blocking=True, return_response=True,
+            )
+        except (HomeAssistantError, vol.Invalid) as err:  # keine Stundenvorhersage o. Ä.
+            _LOGGER.debug("Keine Stundenvorhersage von %s: %s", wetter, err)
+            return None
+        eintraege = ((antwort or {}).get(wetter) or {}).get("forecast") or []
+        jetzt = dt_util.utcnow()
+        werte: list[float | None] = []
+        for eintrag in eintraege:
+            zeit = dt_util.parse_datetime(str(eintrag.get("datetime", "")))
+            if zeit is None or not (jetzt - timedelta(hours=1) < zeit <= jetzt + timedelta(hours=24)):
+                continue
+            werte.append(eintrag.get("precipitation"))
+        return werte or None
+
+    async def _regen_erwartet_berechnen(self) -> float:
+        """Erwarteten Regen der nächsten 24 h, je Stunde auf die Wasseraufnahme begrenzt."""
+        grenze = self.regen.max_pro_stunde
+        sensor = self._wert(self.k.get(CONF_REGEN_VORHERSAGE))
+        stunden = await self._stundenvorhersage()
+        if stunden is not None:
+            erwartet = model.vorhersage_anrechenbar(stunden, grenze)
+            if sensor is not None and sensor >= 0:
+                # Der Vorhersage-Sensor ist die Obergrenze: nie mehr anrechnen als er erwartet
+                erwartet = min(erwartet, sensor)
+        elif sensor is not None and sensor >= 0:
+            # Nur eine 24-h-Summe: Verteilung unbekannt, höchstens 24 volle Stunden
+            erwartet = min(sensor, grenze * 24)
+        else:
+            erwartet = 0.0
+        self.regen_erwartet = round(erwartet, 2)
+        self._erwartet_zeit = dt_util.utcnow()
+        return erwartet
+
     def _regen_heute_angerechnet(self) -> float:
         return self.regen.angerechnet(self._wert(self.k[CONF_REGEN_HEUTE]))
 
@@ -168,6 +214,8 @@ class Wasserbilanz:
     # ------------------------------------------------------------------ Zeitpläne
     async def _intervall(self, jetzt: datetime) -> None:
         lokal = dt_util.as_local(jetzt)
+        if self._erwartet_zeit is None or jetzt - self._erwartet_zeit >= timedelta(minutes=30):
+            await self._regen_erwartet_berechnen()
         regen_gesamt = self._wert(self.k[CONF_REGEN_HEUTE])
         if regen_gesamt is not None:
             self.angerechneter_regen = self.regen.aktualisieren(
@@ -254,7 +302,7 @@ class Wasserbilanz:
     async def _abend(self, jetzt: datetime) -> None:
         try:
             regen = self._regen_heute_angerechnet()
-            erwartet = self._wert(self.k.get(CONF_REGEN_VORHERSAGE)) or 0.0
+            erwartet = await self._regen_erwartet_berechnen()
             if model.abendbewaesserung_noetig(
                 self.defizit, regen, erwartet, float(self.k[CONF_ABEND_SCHWELLE])
             ):

@@ -97,6 +97,20 @@ class Regenanrechnung:
         return min(regen, self.summe)
 
 
+def vorhersage_anrechenbar(stundenwerte: list[float | None], max_pro_stunde: float) -> float:
+    """Erwarteten Regen anrechnen: je Vorhersagestunde höchstens ``max_pro_stunde`` mm.
+
+    Bei Starkregen versickert nur, was der Boden pro Stunde aufnimmt; der Rest
+    fließt ab und darf eine Bewässerung nicht verhindern.
+    """
+    summe = 0.0
+    for mm in stundenwerte:
+        if mm is None or not math.isfinite(mm) or mm <= 0:
+            continue
+        summe += min(mm, max_pro_stunde)
+    return summe
+
+
 def tagesabschluss(defizit: float, angerechneter_regen: float, max_ueberschuss: float) -> float:
     """Regen vom Defizit abziehen; ein Überschuss wird auf ``max_ueberschuss`` begrenzt."""
     wert = defizit - angerechneter_regen

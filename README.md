@@ -12,9 +12,16 @@ Die Logik stammt aus einem bewährten Node-RED-Flow („Sprinklersteuerung“) u
 |---|---|---|
 | Verdunstung | alle *Rechenintervall* Minuten (Standard 10) | Aus Temperatur, Luftfeuchte, Sonnenhöhe und UV-Index wird die Verdunstung berechnet und zum **Wasserdefizit** addiert. |
 | Regenanrechnung | bei jedem Intervall | Vom Tagesregen zählt pro gleitender Stunde höchstens, was der Boden aufnehmen kann – je nach **Bodenart** (Standard: eigener Wert 3 l/m² pro Stunde); der Rest fließt ab. |
-| Abendbewässerung | Beginn der Goldenen Stunde minus *Versatz* (Standard 30 min) | Bewässert *Dauer* Minuten (Standard 10), wenn Defizit − Regen heute − Regenvorhersage größer als die *Schwelle* ist (Standard 10 mm). Danach sinkt das Defizit um die *Gutschrift* (Standard 10 mm). |
+| Abendbewässerung | Beginn der Goldenen Stunde minus *Versatz* (Standard 30 min) | Bewässert *Dauer* Minuten (Standard 10), wenn Defizit − Regen heute − anrechenbarer Regen der nächsten 24 h größer als die *Schwelle* ist (Standard 10 mm). Danach sinkt das Defizit um die *Gutschrift* (Standard 10 mm). |
 | Trockenheit | zu jeder vollen Stunde zwischen *von* und *bis* (Standard 13–17 Uhr) | Bei einem Defizit über der *Schwelle* (Standard 5 mm) kurz bewässern (Standard 90 s), danach Defizit − 1,5 mm. |
 | Tagesabschluss | *Uhrzeit* (Standard 23:55) | Angerechneter Regen wird vom Defizit abgezogen; ein Überschuss ist auf *größten Regenüberschuss* begrenzt (Standard 10 mm). |
+
+### Starkregen
+
+Bei Starkregen versickert nur ein Teil, der Rest fließt ab. Darum wird Regen **pro Stunde** höchstens bis zur Wasseraufnahme des Bodens angerechnet (siehe Bodenart):
+
+- **Gemessen:** gleitendes 60-Minuten-Fenster über den Tageszähler. 25 mm Gewitter in 20 Minuten zählen bei Ton (3 l/m² pro Stunde) als 3 mm, 2 mm pro Stunde Landregen über fünf Stunden dagegen voll als 10 mm.
+- **Vorhersage:** Ist eine Wetter-Entität mit Stundenvorhersage eingestellt, wird jede Stunde der nächsten 24 h einzeln begrenzt. Ein angesagtes Gewitter mit 20 mm verhindert so die Abendbewässerung nicht mehr. Der Vorhersage-Sensor bleibt Obergrenze. Ohne Stundenwerte zählt die 24-h-Summe höchstens mit 24 vollen Stunden.
 
 Verdunstungsformel (Stundenwert, auf das Intervall umgerechnet und mit dem *Verdunstungsfaktor* skaliert):
 
@@ -33,6 +40,7 @@ Verdunstung pro Intervall = (wl + ws) · Intervall / 60 · Faktor
 | `button.<name>_jetzt_bewaessern` | Startet sofort einen Lauf mit den Abend-Einstellungen. |
 | `sensor.<name>_verdunstung_heute` | Seit dem letzten Tagesabschluss verdunstet (mm). |
 | `sensor.<name>_regen_angerechnet` | Heute angerechneter Regen (mm). |
+| `sensor.<name>_regen_erwartet_anrechenbar_24_h` | Anrechenbarer Regen der nächsten 24 h (Stundenwerte begrenzt), alle 30 min aktualisiert. |
 | `sensor.<name>_letzte_bewaesserung` / `_art_der_letzten_bewaesserung` | Zeitpunkt und Art (Abend, Trockenheit, Manuell; „simuliert“ bei Automatik aus). |
 | `sensor.<name>_naechster_abendstart` | Geplanter Start der nächsten Abendbewässerung. |
 

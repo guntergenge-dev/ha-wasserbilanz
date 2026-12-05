@@ -79,6 +79,11 @@ views:
             name: Regen angerechnet
             grid_options:
               columns: 6
+          - type: tile
+            entity: sensor.bewasserung_regen_erwartet_anrechenbar_24_h
+            name: Regen erwartet (anrechenbar)
+            grid_options:
+              columns: 12
       - type: grid
         cards:
           - type: heading

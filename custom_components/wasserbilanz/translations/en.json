@@ -94,6 +94,9 @@
       "regen_angerechnet": {
         "name": "Rain credited"
       },
+      "regen_erwartet": {
+        "name": "Expected rain (creditable, 24 h)"
+      },
       "letzte_bewaesserung": {
         "name": "Last watering"
       },

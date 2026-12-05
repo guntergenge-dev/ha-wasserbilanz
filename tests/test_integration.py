@@ -188,3 +188,68 @@ async def test_tagesabschluss_und_unload(hass: HomeAssistant) -> None:
     await s._tagesabschluss(dt_util.utcnow())
     assert _defizit(hass) == -10
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_starkregen_gemessen() -> None:
+    """25 mm Gewitter in 20 Minuten: bei 3 l/m²·h zählen in dieser Stunde nur 3 mm."""
+    from custom_components.wasserbilanz.model import Regenanrechnung
+
+    r = Regenanrechnung(max_pro_stunde=3.0)
+    t0 = 1_000_000.0
+    r.aktualisieren(0.0, t0, 14)
+    r.aktualisieren(12.0, t0 + 600, 14)
+    r.aktualisieren(25.0, t0 + 1200, 14)
+    assert r.summe == pytest.approx(3.0)
+    r.aktualisieren(25.0, t0 + 3700, 15)  # danach kein Regen mehr: nichts kommt nach
+    assert r.summe == pytest.approx(3.0)
+    assert r.angerechnet(25.0) == pytest.approx(3.0)
+
+
+def test_landregen_gemessen() -> None:
+    """2 mm pro Stunde über 5 Stunden: alles versickert."""
+    from custom_components.wasserbilanz.model import Regenanrechnung
+
+    r = Regenanrechnung(max_pro_stunde=3.0)
+    t0 = 1_000_000.0
+    r.aktualisieren(0.0, t0, 8)
+    for i in range(1, 31):  # alle 10 min
+        r.aktualisieren(i * 2.0 / 6, t0 + i * 600, 8)
+    assert r.summe == pytest.approx(10.0)
+
+
+def test_vorhersage_anrechenbar() -> None:
+    from custom_components.wasserbilanz.model import vorhersage_anrechenbar
+
+    # Gewitter: 20 mm in einer Stunde, sonst trocken
+    assert vorhersage_anrechenbar([0, 0, 20, 0, None], 3.0) == 3.0
+    # Landregen 1 mm/h über 6 Stunden
+    assert vorhersage_anrechenbar([1] * 6, 3.0) == 6.0
+
+
+async def test_abend_starkregen_vorhersage(hass: HomeAssistant) -> None:
+    """Angesagtes Gewitter (20 mm in 1 h) verhindert die Abendbewässerung nicht mehr."""
+    from homeassistant.core import SupportsResponse
+
+    stunde = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+
+    async def vorhersage(call):
+        return {
+            "weather.test": {
+                "forecast": [
+                    {"datetime": (stunde + timedelta(hours=h)).isoformat(), "precipitation": 20 if h == 3 else 0}
+                    for h in range(1, 30)
+                ]
+            }
+        }
+
+    hass.services.async_register("weather", "get_forecasts", vorhersage, supports_response=SupportsResponse.ONLY)
+    hass.states.async_set("weather.test", "rainy")
+    entry = await _einrichten(hass, {"intervall_min": 60, "wetter": "weather.test"})
+    s = entry.runtime_data
+    s.setze_defizit(15)
+    await _messwerte(hass, vorhersage=20)  # Sensor meldet 20 mm in 24 h
+    await s._abend(dt_util.utcnow())
+    # 15 − 3 (Gewitterstunde auf 3 mm begrenzt) = 12 > 10: bewässern
+    assert s.regen_erwartet == 3.0
+    assert s.laeuft is True
+    assert await hass.config_entries.async_unload(entry.entry_id)

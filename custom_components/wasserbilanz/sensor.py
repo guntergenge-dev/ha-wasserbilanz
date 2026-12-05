@@ -46,6 +46,15 @@ SENSOREN = (
         wert=lambda s: round(s.angerechneter_regen, 2),
     ),
     WasserbilanzSensorBeschreibung(
+        key="regen_erwartet",
+        native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
+        device_class=SensorDeviceClass.PRECIPITATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        icon="mdi:weather-rainy",
+        wert=lambda s: s.regen_erwartet,
+    ),
+    WasserbilanzSensorBeschreibung(
         key="letzte_bewaesserung",
         device_class=SensorDeviceClass.TIMESTAMP,
         wert=lambda s: s.letzte_bewaesserung,
