@@ -17,7 +17,7 @@ from homeassistant.helpers.event import (
     async_track_time_change,
     async_track_time_interval,
 )
-from homeassistant.helpers.sun import get_astral_event_date, get_astral_location
+from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.util import dt as dt_util
 
 from . import model
@@ -266,12 +266,13 @@ class Wasserbilanz:
         """Beginn der Goldenen Stunde am Abend minus Versatz (wie suncron in Node-RED)."""
         versatz = timedelta(minutes=int(self.k[CONF_ABEND_VERSATZ]))
         try:
-            from astral import SunDirection
+            from astral import Observer, SunDirection
             from astral.sun import golden_hour
 
-            ort, _hoehe = get_astral_location(self.hass)
+            # Ohne Höhenkorrektur, wie suncron in Node-RED
+            ort = Observer(self.hass.config.latitude, self.hass.config.longitude, 0.0)
             beginn, _ende = golden_hour(
-                ort.observer, date=tag, direction=SunDirection.SETTING, tzinfo=dt_util.UTC
+                ort, date=tag, direction=SunDirection.SETTING, tzinfo=dt_util.UTC
             )
             return beginn - versatz
         except (ImportError, ValueError, AttributeError) as err:
