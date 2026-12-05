@@ -13,9 +13,12 @@ CONF_SONNENHOEHE = "sonnenhoehe"
 CONF_UV_INDEX = "uv_index"
 CONF_WETTER = "wetter"
 CONF_REGEN_VORHERSAGE = "regen_vorhersage"
+CONF_REGENRATE = "regenrate"
 
 ENTITAETEN_PFLICHT = (CONF_VENTIL, CONF_TEMPERATUR, CONF_LUFTFEUCHTE, CONF_REGEN_HEUTE)
-ENTITAETEN_OPTIONAL = (CONF_SONNENHOEHE, CONF_UV_INDEX, CONF_WETTER, CONF_REGEN_VORHERSAGE)
+ENTITAETEN_OPTIONAL = (
+    CONF_SONNENHOEHE, CONF_UV_INDEX, CONF_WETTER, CONF_REGEN_VORHERSAGE, CONF_REGENRATE,
+)
 
 # Parameter (Optionen) mit Standardwerten aus dem Node-RED-Flow
 CONF_INTERVALL = "intervall_min"
@@ -40,6 +43,7 @@ CONF_TROCKEN_DAUER = "trocken_dauer_s"
 CONF_TROCKEN_GUTSCHRIFT = "trocken_gutschrift_mm"
 
 CONF_MAX_LAUFZEIT = "max_laufzeit_min"
+CONF_REGENSTOPP = "regenstopp_mm_h"
 
 STANDARD = {
     CONF_INTERVALL: 10,
@@ -61,6 +65,7 @@ STANDARD = {
     CONF_TROCKEN_DAUER: 90,
     CONF_TROCKEN_GUTSCHRIFT: 1.5,
     CONF_MAX_LAUFZEIT: 20,
+    CONF_REGENSTOPP: 0.5,
 }
 
 # Bodenarten: (Wasseraufnahme in l/m² pro Stunde = mm/h,

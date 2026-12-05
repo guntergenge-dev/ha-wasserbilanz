@@ -60,8 +60,19 @@ class Regenanrechnung:
     summe: float = 0.0
     fenster: list[tuple[float, float]] = field(default_factory=list)
 
-    def aktualisieren(self, gesamt_mm: float, jetzt_ts: float, stunde_des_tages: int) -> float:
-        """Neuen Stand des Tagesregens verarbeiten; gibt die angerechnete Summe zurück."""
+    def aktualisieren(
+        self,
+        gesamt_mm: float,
+        jetzt_ts: float,
+        stunde_des_tages: int,
+        anteil: float | None = None,
+    ) -> float:
+        """Neuen Stand des Tagesregens verarbeiten; gibt die angerechnete Summe zurück.
+
+        ``anteil`` (0–1) ist der Teil des neuen Regens, der nach der gemessenen
+        Regenintensität versickert; ohne Regenrate ``None`` (alles zählt, nur das
+        Stundenfenster begrenzt).
+        """
         if gesamt_mm is None or gesamt_mm < 0 or not math.isfinite(gesamt_mm):
             return self.summe
 
@@ -76,6 +87,8 @@ class Regenanrechnung:
                 self.gesamt = 0.0
                 self.summe = 0.0
             neu = gesamt_mm - self.gesamt
+            if anteil is not None:
+                neu *= max(0.0, min(1.0, anteil))
             # Nach einer Messlücke darf entsprechend mehr versickert sein
             grenze = self.max_pro_stunde * max(1.0, (jetzt_ts - self.zeit) / STUNDE_S)
             self.fenster = [(z, mm) for z, mm in self.fenster if jetzt_ts - z < STUNDE_S]
@@ -95,6 +108,40 @@ class Regenanrechnung:
         if self.gesamt is None:
             return regen
         return min(regen, self.summe)
+
+
+@dataclass
+class Regenintensitaet:
+    """Integriert die Regenrate: wie viel des gefallenen Regens versickern konnte.
+
+    Zwischen zwei Messungen gilt die zuletzt gemeldete Rate. Über der
+    Wasseraufnahme des Bodens fließt der Überschuss ab.
+    """
+
+    max_pro_stunde: float = 3.0
+    rate: float = 0.0
+    zeit: float | None = None
+    gefallen: float = 0.0
+    versickert: float = 0.0
+
+    def messen(self, rate_mm_h: float | None, jetzt_ts: float) -> None:
+        if self.zeit is not None and jetzt_ts > self.zeit:
+            stunden = (jetzt_ts - self.zeit) / STUNDE_S
+            self.gefallen += self.rate * stunden
+            self.versickert += min(self.rate, self.max_pro_stunde) * stunden
+        self.zeit = jetzt_ts
+        if rate_mm_h is not None and math.isfinite(rate_mm_h) and rate_mm_h >= 0:
+            self.rate = rate_mm_h
+
+    def anteil(self) -> float | None:
+        """Versickerter Anteil seit dem letzten Abschluss, None ohne Regen laut Rate."""
+        if self.gefallen < 0.01:
+            return None
+        return self.versickert / self.gefallen
+
+    def abschliessen(self) -> None:
+        self.gefallen = 0.0
+        self.versickert = 0.0
 
 
 def vorhersage_anrechenbar(stundenwerte: list[float | None], max_pro_stunde: float) -> float:

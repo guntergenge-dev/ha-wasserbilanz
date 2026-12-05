@@ -13,7 +13,8 @@
           "sonnenhoehe": "Sun elevation (optional, else sun.sun)",
           "uv_index": "Local UV index (optional)",
           "wetter": "Weather entity for UV and hourly rain forecast (optional)",
-          "regen_vorhersage": "Rain forecast next 24 h (optional)"
+          "regen_vorhersage": "Rain forecast next 24 h (optional)",
+          "regenrate": "Rain rate (optional, mm/h)"
         }
       }
     },
@@ -33,7 +34,8 @@
           "sonnenhoehe": "Sun elevation (optional, else sun.sun)",
           "uv_index": "Local UV index (optional)",
           "wetter": "Weather entity for UV and hourly rain forecast (optional)",
-          "regen_vorhersage": "Rain forecast next 24 h (optional)"
+          "regen_vorhersage": "Rain forecast next 24 h (optional)",
+          "regenrate": "Rain rate (optional, mm/h)"
         }
       },
       "parameter": {
@@ -57,7 +59,8 @@
           "trocken_schwelle_mm": "Drought: above deficit",
           "trocken_dauer_s": "Drought: duration",
           "trocken_gutschrift_mm": "Drought: credit per run",
-          "max_laufzeit_min": "Max. run time (safety)"
+          "max_laufzeit_min": "Max. run time (safety)",
+          "regenstopp_mm_h": "Rain stop from rain rate"
         },
         "data_description": {
           "verdunstungsfaktor": "Scales the calculated evaporation. 1 = as in the Node-RED flow.",
@@ -68,7 +71,8 @@
           "max_ueberschuss_mm": "Only with soil type “Custom value”. Rain beyond this is not stored as reserve.",
           "max_laufzeit_min": "No run lasts longer.",
           "bodenart": "How much rain per hour soaks in and how much of it the soil holds as reserve; the rest runs off. With “Custom value” the “Custom …” fields apply.",
-          "wurzeltiefe_cm": "Rooted soil layer: lawn 10–15 cm, beds 20–30 cm, shrubs 40–60 cm. Storage = field capacity × depth. Not with “Custom value”."
+          "wurzeltiefe_cm": "Rooted soil layer: lawn 10–15 cm, beds 20–30 cm, shrubs 40–60 cm. Storage = field capacity × depth. Not with “Custom value”.",
+          "regenstopp_mm_h": "Only with rain rate: no automatic run starts in this rain; a running one stops and is credited pro rata. 0 = off."
         }
       }
     }

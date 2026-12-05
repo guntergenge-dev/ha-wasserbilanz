@@ -275,3 +275,71 @@ async def test_tagesabschluss_bodenart(hass: HomeAssistant) -> None:
     assert _defizit(hass) == -27
     assert s.regen.max_pro_stunde == 15.0
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_intensitaet_wolkenbruch() -> None:
+    """10 Minuten mit 18 mm/h (3 mm) auf Ton (3 mm/h): nur ein Sechstel versickert."""
+    from custom_components.wasserbilanz.model import Regenanrechnung, Regenintensitaet
+
+    i = Regenintensitaet(max_pro_stunde=3.0)
+    r = Regenanrechnung(max_pro_stunde=3.0)
+    t0 = 1_000_000.0
+    r.aktualisieren(0.0, t0, 14)
+    i.messen(0.0, t0)
+    i.messen(18.0, t0 + 60)
+    i.messen(0.0, t0 + 660)
+    assert i.anteil() == pytest.approx(1 / 6)
+    r.aktualisieren(3.0, t0 + 700, 14, i.anteil())
+    assert r.summe == pytest.approx(0.5)
+
+
+def test_intensitaet_landregen() -> None:
+    """2 mm/h bleibt unter der Aufnahme: alles versickert."""
+    from custom_components.wasserbilanz.model import Regenintensitaet
+
+    i = Regenintensitaet(max_pro_stunde=3.0)
+    i.messen(2.0, 0.0)
+    i.messen(2.0, 3600.0)
+    assert i.anteil() == pytest.approx(1.0)
+    i.abschliessen()
+    assert i.anteil() is None
+
+
+async def test_regenrate_sofort_angerechnet(hass: HomeAssistant) -> None:
+    hass.states.async_set("sensor.rate", "0")
+    entry = await _einrichten(hass, {"intervall_min": 60, "regenrate": "sensor.rate", "bodenart": "lehm"})
+    s = entry.runtime_data
+    t0 = dt_util.utcnow()
+    hass.states.async_set("sensor.rate", "30")  # Wolkenbruch, Lehm nimmt 15 mm/h auf
+    await hass.async_block_till_done()
+    s.intensitaet.messen(30.0, t0.timestamp())
+    s.intensitaet.messen(30.0, t0.timestamp() + 600)  # 10 Minuten
+    hass.states.async_set("sensor.regen", "5")
+    await hass.async_block_till_done()
+    # ohne Rechenintervall sofort angerechnet, nur die Hälfte versickert
+    assert s.angerechneter_regen == pytest.approx(2.5, abs=0.1)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_regenstopp(hass: HomeAssistant) -> None:
+    hass.states.async_set("sensor.rate", "0")
+    entry = await _einrichten(hass, {"intervall_min": 60, "regenrate": "sensor.rate"})
+    s = entry.runtime_data
+    await hass.services.async_call("switch", "turn_on", {"entity_id": _eid(hass, "automatik")}, blocking=True)
+    s.setze_defizit(20)
+    await s.bewaessern(600, 10.0, "Abend")
+    await hass.async_block_till_done()
+    assert hass.states.get(VENTIL).state == "on"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
+    hass.states.async_set("sensor.rate", "2")  # es fängt an zu regnen
+    await hass.async_block_till_done()
+    assert hass.states.get(VENTIL).state == "off"
+    assert s.laeuft is False
+    assert "abgebrochen" in s.letzte_art
+    assert 10.0 <= s.defizit <= 20.0  # nur anteilig gutgeschrieben
+    # solange es regnet: kein automatischer Start, manuell schon
+    await s.bewaessern(600, 10.0, "Trockenheit")
+    assert s.laeuft is False
+    await s.bewaessern(60, 1.0, "Manuell")
+    assert s.laeuft is True
+    assert await hass.config_entries.async_unload(entry.entry_id)

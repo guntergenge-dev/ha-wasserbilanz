@@ -21,7 +21,12 @@ Die Logik stammt aus einem bewährten Node-RED-Flow („Sprinklersteuerung“) u
 Bei Starkregen versickert nur ein Teil, der Rest fließt ab. Darum wird Regen **pro Stunde** höchstens bis zur Wasseraufnahme des Bodens angerechnet (siehe Bodenart):
 
 - **Gemessen:** gleitendes 60-Minuten-Fenster über den Tageszähler. 25 mm Gewitter in 20 Minuten zählen bei Ton (3 l/m² pro Stunde) als 3 mm, 2 mm pro Stunde Landregen über fünf Stunden dagegen voll als 10 mm.
+- **Mit Regenrate (optional):** Statt nur das Stundenfenster zu begrenzen, wird pro Moment gerechnet: Regnet es stärker als der Boden aufnimmt, fließt der Überschuss ab. 10 Minuten Wolkenbruch mit 18 mm/h (3 mm) zählen auf Ton (3 mm/h) dann nur 0,5 mm statt 3 mm. Die Menge selbst kommt weiter vom Tageszähler; Regen wird sofort angerechnet, nicht erst im nächsten Rechenintervall.
 - **Vorhersage:** Ist eine Wetter-Entität mit Stundenvorhersage eingestellt, wird jede Stunde der nächsten 24 h einzeln begrenzt. Ein angesagtes Gewitter mit 20 mm verhindert so die Abendbewässerung nicht mehr. Der Vorhersage-Sensor bleibt Obergrenze. Ohne Stundenwerte zählt die 24-h-Summe höchstens mit 24 vollen Stunden.
+
+### Regenstopp
+
+Mit Regenrate startet ab *Regenstopp ab Regenrate* (Standard 0,5 mm/h) kein automatischer Lauf (Abend, Trockenheit). Fängt es während eines Laufs an zu regnen, schließt das Ventil sofort und das Defizit sinkt nur anteilig zur gelaufenen Zeit. „Jetzt bewässern“ startet immer. 0 schaltet den Regenstopp aus.
 
 Verdunstungsformel (Stundenwert, auf das Intervall umgerechnet und mit dem *Verdunstungsfaktor* skaliert):
 
@@ -66,6 +71,7 @@ Bei der Einrichtung werden die Entitäten gewählt:
 | UV-Index lokal | nein | Wetterstation |
 | Wetter-Entität | nein | Ersatz für den UV-Index (Attribut `uv_index`) und stündliche Regenvorhersage für Starkregen |
 | Regenvorhersage 24 h | nein | mm |
+| Regenrate | nein | mm/h der Wetterstation – macht die Regenanrechnung genauer und schneller, ermöglicht den Regenstopp |
 
 ### Bodenart
 

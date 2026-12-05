@@ -25,6 +25,8 @@ from .const import (
     CONF_MAX_UEBERSCHUSS,
     CONF_REGEN_HEUTE,
     CONF_REGEN_VORHERSAGE,
+    CONF_REGENRATE,
+    CONF_REGENSTOPP,
     CONF_SONNENHOEHE,
     CONF_TAGESABSCHLUSS,
     CONF_TEMPERATUR,
@@ -76,6 +78,7 @@ def _entitaeten_schema(werte: dict[str, Any]) -> dict:
         opt(CONF_UV_INDEX): _sensor(),
         opt(CONF_WETTER): selector.EntitySelector(selector.EntitySelectorConfig(domain="weather")),
         opt(CONF_REGEN_VORHERSAGE): _sensor(),
+        opt(CONF_REGENRATE): _sensor(),
     }
 
 
@@ -109,6 +112,7 @@ def _parameter_schema(werte: dict[str, Any]) -> dict:
         vol.Required(CONF_TROCKEN_DAUER, default=d(CONF_TROCKEN_DAUER)): _zahl(10, 1800, 10, "s"),
         vol.Required(CONF_TROCKEN_GUTSCHRIFT, default=d(CONF_TROCKEN_GUTSCHRIFT)): _zahl(0, 20, 0.1, "mm"),
         vol.Required(CONF_MAX_LAUFZEIT, default=d(CONF_MAX_LAUFZEIT)): _zahl(1, 240, 1, "min"),
+        vol.Required(CONF_REGENSTOPP, default=d(CONF_REGENSTOPP)): _zahl(0, 50, 0.1, "mm/h"),
     }
 
 

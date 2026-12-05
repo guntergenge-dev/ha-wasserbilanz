@@ -8,12 +8,19 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.const import STATE_ON, STATE_OPEN, STATE_OPENING
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    callback,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_point_in_utc_time,
+    async_track_state_change_event,
     async_track_time_change,
     async_track_time_interval,
 )
@@ -32,6 +39,8 @@ from .const import (
     CONF_MAX_LAUFZEIT,
     CONF_REGEN_HEUTE,
     CONF_REGEN_VORHERSAGE,
+    CONF_REGENRATE,
+    CONF_REGENSTOPP,
     CONF_SONNENHOEHE,
     CONF_TAGESABSCHLUSS,
     CONF_TEMPERATUR,
@@ -65,6 +74,7 @@ class Wasserbilanz:
         self.defizit: float = 0.0
         self.automatik: bool = False
         self.regen = model.Regenanrechnung(max_pro_stunde=wasseraufnahme(self.k))
+        self.intensitaet = model.Regenintensitaet(max_pro_stunde=wasseraufnahme(self.k))
         self.verdunstung_heute: float = 0.0
         self.angerechneter_regen: float = 0.0
         self.letzte_bewaesserung: datetime | None = None
@@ -78,6 +88,8 @@ class Wasserbilanz:
         self._abend_handle: CALLBACK_TYPE | None = None
         self._ende_handle: CALLBACK_TYPE | None = None
         self._lauf_gutschrift: float = 0.0
+        self._lauf_start: datetime | None = None
+        self._lauf_dauer_s: int = 0
         self._ventil_von_uns: bool = False
 
     # ------------------------------------------------------------------ Start/Stopp
@@ -105,6 +117,16 @@ class Wasserbilanz:
                 )
         if self.k[CONF_ABEND_AKTIV]:
             self._abend_planen()
+        # Regen sofort verarbeiten, nicht erst im nächsten Rechenintervall
+        beobachten = [self.k[CONF_REGEN_HEUTE]]
+        if self.k.get(CONF_REGENRATE):
+            beobachten.append(self.k[CONF_REGENRATE])
+            self.intensitaet.messen(self._wert(self.k[CONF_REGENRATE]), dt_util.utcnow().timestamp())
+        self._abmelden.append(
+            async_track_state_change_event(self.hass, beobachten, self._regen_ereignis)
+        )
+        # Ausgangsstand des Tagesregens sofort übernehmen
+        self._regen_aktualisieren(dt_util.utcnow())
 
     async def async_stop(self) -> None:
         """Zeitpläne entfernen; ein laufendes, selbst geöffnetes Ventil schließen."""
@@ -211,16 +233,43 @@ class Wasserbilanz:
             await self._ventil(False)
         self.melden()
 
+    def regnet(self) -> bool:
+        """Regnet es laut Regenrate gerade stärker als die Regenstopp-Schwelle?"""
+        schwelle = float(self.k.get(CONF_REGENSTOPP) or 0)
+        rate = self._wert(self.k.get(CONF_REGENRATE))
+        return schwelle > 0 and rate is not None and rate >= schwelle
+
+    def _regen_aktualisieren(self, jetzt: datetime) -> None:
+        gesamt = self._wert(self.k[CONF_REGEN_HEUTE])
+        if gesamt is None:
+            return
+        anteil = None
+        if self.k.get(CONF_REGENRATE):
+            self.intensitaet.messen(self._wert(self.k[CONF_REGENRATE]), jetzt.timestamp())
+            anteil = self.intensitaet.anteil()
+        vorher = self.regen.gesamt
+        self.angerechneter_regen = self.regen.aktualisieren(
+            gesamt, jetzt.timestamp(), dt_util.as_local(jetzt).hour, anteil
+        )
+        if vorher is None or gesamt != vorher:
+            self.intensitaet.abschliessen()
+
+    @callback
+    def _regen_ereignis(self, ereignis: Event[EventStateChangedData]) -> None:
+        jetzt = dt_util.utcnow()
+        if ereignis.data["entity_id"] == self.k.get(CONF_REGENRATE):
+            self.intensitaet.messen(self._wert(self.k[CONF_REGENRATE]), jetzt.timestamp())
+            if self.laeuft and self.regnet():
+                self.hass.async_create_task(self._lauf_abbrechen("Regen"))
+        else:
+            self._regen_aktualisieren(jetzt)
+        self.melden()
+
     # ------------------------------------------------------------------ Zeitpläne
     async def _intervall(self, jetzt: datetime) -> None:
-        lokal = dt_util.as_local(jetzt)
         if self._erwartet_zeit is None or jetzt - self._erwartet_zeit >= timedelta(minutes=30):
             await self._regen_erwartet_berechnen()
-        regen_gesamt = self._wert(self.k[CONF_REGEN_HEUTE])
-        if regen_gesamt is not None:
-            self.angerechneter_regen = self.regen.aktualisieren(
-                regen_gesamt, jetzt.timestamp(), lokal.hour
-            )
+        self._regen_aktualisieren(jetzt)
 
         temperatur = self._wert(self.k[CONF_TEMPERATUR])
         feuchte = self._wert(self.k[CONF_LUFTFEUCHTE])
@@ -330,10 +379,15 @@ class Wasserbilanz:
         if self.laeuft:
             _LOGGER.debug("%s übersprungen, es läuft bereits eine Bewässerung", art)
             return
+        if art != "Manuell" and self.regnet():
+            _LOGGER.info("%s übersprungen, es regnet", art)
+            return
         max_s = int(self.k[CONF_MAX_LAUFZEIT]) * 60
         dauer_s = max(1, min(int(dauer_s), max_s))
         self.laeuft = True
         self._lauf_gutschrift = gutschrift_mm
+        self._lauf_start = dt_util.utcnow()
+        self._lauf_dauer_s = dauer_s
         self.letzte_art = art if self.automatik else f"{art} (simuliert)"
         _LOGGER.info("Bewässerung %s für %s s", self.letzte_art, dauer_s)
         if self.automatik:
@@ -348,6 +402,23 @@ class Wasserbilanz:
         self.laeuft = False
         self.letzte_bewaesserung = dt_util.utcnow()
         self.setze_defizit(self.defizit - self._lauf_gutschrift)
+
+    async def _lauf_abbrechen(self, grund: str) -> None:
+        """Laufende Bewässerung vorzeitig beenden, Gutschrift anteilig."""
+        if not self.laeuft:
+            return
+        if self._ende_handle:
+            self._ende_handle()
+            self._ende_handle = None
+        gelaufen = (dt_util.utcnow() - self._lauf_start).total_seconds() if self._lauf_start else 0
+        anteil = max(0.0, min(1.0, gelaufen / self._lauf_dauer_s)) if self._lauf_dauer_s else 0.0
+        if self._ventil_von_uns:
+            await self._ventil(False)
+        self.laeuft = False
+        self.letzte_bewaesserung = dt_util.utcnow()
+        self.letzte_art = f"{self.letzte_art}, abgebrochen ({grund})"
+        _LOGGER.info("Bewässerung abgebrochen (%s) nach %.0f s", grund, gelaufen)
+        self.setze_defizit(self.defizit - self._lauf_gutschrift * anteil)
 
     async def _ventil(self, auf: bool) -> None:
         entity_id = self.k[CONF_VENTIL]
