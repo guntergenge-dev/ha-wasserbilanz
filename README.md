@@ -64,7 +64,7 @@ Bei der Einrichtung werden die Entitäten gewählt:
 | Regenmenge heute | ja | Tageszähler in mm, der um Mitternacht auf 0 geht |
 | Sonnenhöhe | nein | sonst `sun.sun` (Attribut `elevation`) |
 | UV-Index lokal | nein | Wetterstation |
-| Wetter-Entität | nein | Ersatz für den UV-Index (Attribut `uv_index`) |
+| Wetter-Entität | nein | Ersatz für den UV-Index (Attribut `uv_index`) und stündliche Regenvorhersage für Starkregen |
 | Regenvorhersage 24 h | nein | mm |
 
 ### Bodenart

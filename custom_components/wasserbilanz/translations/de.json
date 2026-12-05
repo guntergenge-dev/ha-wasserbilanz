@@ -12,7 +12,7 @@
           "regen_heute": "Regenmenge heute (Tageszähler)",
           "sonnenhoehe": "Sonnenhöhe (optional, sonst sun.sun)",
           "uv_index": "UV-Index lokal (optional)",
-          "wetter": "Wetter-Entität für UV-Vorhersage (optional)",
+          "wetter": "Wetter-Entität für UV- und stündliche Regenvorhersage (optional)",
           "regen_vorhersage": "Regenvorhersage nächste 24 h (optional)"
         }
       }
@@ -32,7 +32,7 @@
           "regen_heute": "Regenmenge heute (Tageszähler)",
           "sonnenhoehe": "Sonnenhöhe (optional, sonst sun.sun)",
           "uv_index": "UV-Index lokal (optional)",
-          "wetter": "Wetter-Entität für UV-Vorhersage (optional)",
+          "wetter": "Wetter-Entität für UV- und stündliche Regenvorhersage (optional)",
           "regen_vorhersage": "Regenvorhersage nächste 24 h (optional)"
         }
       },

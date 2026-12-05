@@ -12,7 +12,7 @@
           "regen_heute": "Rain today (daily counter)",
           "sonnenhoehe": "Sun elevation (optional, else sun.sun)",
           "uv_index": "Local UV index (optional)",
-          "wetter": "Weather entity for UV forecast (optional)",
+          "wetter": "Weather entity for UV and hourly rain forecast (optional)",
           "regen_vorhersage": "Rain forecast next 24 h (optional)"
         }
       }
@@ -32,7 +32,7 @@
           "regen_heute": "Rain today (daily counter)",
           "sonnenhoehe": "Sun elevation (optional, else sun.sun)",
           "uv_index": "Local UV index (optional)",
-          "wetter": "Weather entity for UV forecast (optional)",
+          "wetter": "Weather entity for UV and hourly rain forecast (optional)",
           "regen_vorhersage": "Rain forecast next 24 h (optional)"
         }
       },
