@@ -1,0 +1,148 @@
+# Vorlage für ein Dashboard „Bewässerung“ (Sections-Ansicht).
+#
+# Einfügen: Einstellungen → Dashboards → Dashboard hinzufügen → „Neues Dashboard
+# von Grund auf“ → Dashboard öffnen → ⋮ → Bearbeiten → ⋮ → Raw-Konfigurationseditor
+# → diesen Inhalt einfügen.
+#
+# Die Entitäts-IDs gelten für den Gerätenamen „Bewässerung“ bei deutscher
+# Systemsprache. Bei anderem Namen oder anderer Sprache die IDs anpassen
+# (Einstellungen → Geräte & Dienste → Wasserbilanz-Bewässerung → Entitäten).
+# Die Abschnitte „Wetter“ und der Verlauf nutzen Platzhalter-Sensoren:
+# sensor.aussentemperatur, sensor.luftfeuchte, sensor.uv_index, sensor.regen_heute,
+# sensor.regenvorhersage_24h, weather.home – durch die eigenen ersetzen.
+title: Bewässerung
+views:
+  - title: Bewässerung
+    path: bewaesserung
+    icon: mdi:sprinkler-variant
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Wasserbilanz
+            icon: mdi:water-sync
+            badges:
+              - type: entity
+                entity: switch.bewasserung_automatik
+                show_state: true
+          - type: tile
+            entity: number.bewasserung_wasserdefizit
+            name: Wasserdefizit
+            features:
+              - type: numeric-input
+                style: buttons
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: switch.bewasserung_automatik
+            name: Automatik (aus = Simulation)
+            features:
+              - type: toggle
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: button.bewasserung_jetzt_bewassern
+            name: Jetzt bewässern
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.bewasserung_jetzt_bewassern
+              confirmation:
+                text: Jetzt einen Bewässerungslauf starten?
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.bewasserung_nachster_abendstart
+            name: Nächster Abendstart
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.bewasserung_letzte_bewasserung
+            name: Letzte Bewässerung
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.bewasserung_art_der_letzten_bewasserung
+            name: Art der letzten Bewässerung
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: sensor.bewasserung_verdunstung_heute
+            name: Verdunstung heute
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.bewasserung_regen_angerechnet
+            name: Regen angerechnet
+            grid_options:
+              columns: 6
+      - type: grid
+        cards:
+          - type: heading
+            heading: Wetter
+            icon: mdi:weather-partly-cloudy
+          - type: tile
+            entity: weather.home
+            features:
+              - type: temperature-forecast
+                forecast_type: daily
+              - type: precipitation-forecast
+                forecast_type: daily
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: sensor.aussentemperatur
+            name: Temperatur
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.luftfeuchte
+            name: Luftfeuchte
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.uv_index
+            name: UV-Index
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.regen_heute
+            name: Regen heute
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.regenvorhersage_24h
+            name: Regen nächste 24 h
+            grid_options:
+              columns: 12
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Verlauf (7 Tage)
+            icon: mdi:chart-line
+          - type: history-graph
+            hours_to_show: 168
+            entities:
+              - entity: number.bewasserung_wasserdefizit
+                name: Wasserdefizit
+                color: "#1e88e5"
+              - entity: sensor.regen_heute
+                name: Regen heute
+                color: "#43a047"
+            grid_options:
+              columns: full
+              rows: 5
+          - type: history-graph
+            hours_to_show: 168
+            entities:
+              - entity: switch.bewasserung_automatik
+                name: Automatik
+              - entity: sensor.bewasserung_art_der_letzten_bewasserung
+                name: Letzte Art
+            grid_options:
+              columns: full
+              rows: 3

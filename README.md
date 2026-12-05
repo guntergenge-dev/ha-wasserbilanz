@@ -59,6 +59,12 @@ Bei der Einrichtung werden die Entitäten gewählt:
 
 Alle Parameter aus der Tabelle oben lassen sich danach unter **Konfigurieren** ändern, ebenso die Entitäten. Zusätzlich gibt es eine **höchste Laufzeit** (Standard 20 min), die kein Lauf überschreitet.
 
+## Dashboard
+
+In [`dashboard/bewaesserung.yaml`](dashboard/bewaesserung.yaml) liegt eine fertige Vorlage (Sections-Ansicht): Wasserdefizit mit +/−-Tasten, Automatik, „Jetzt bewässern“ mit Rückfrage, nächster Abendstart, letzte Bewässerung, Wetter und ein 7-Tage-Verlauf.
+
+Einfügen: *Einstellungen → Dashboards → Dashboard hinzufügen → Neues Dashboard von Grund auf*, dann im Dashboard *⋮ → Bearbeiten → ⋮ → Raw-Konfigurationseditor* und den Inhalt der Datei einfügen. Die Entitäts-IDs passen für den Gerätenamen „Bewässerung“ bei deutscher Systemsprache; die Wetter-Sensoren sind Platzhalter und müssen durch die eigenen ersetzt werden.
+
 ## Umstieg von Node-RED
 
 1. Integration einrichten, **Automatik aus** lassen und ein paar Tage parallel laufen lassen. Das Wasserdefizit sollte dem bisherigen `input_number.missingwater` folgen.
